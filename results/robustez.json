@@ -1,0 +1,98 @@
+[
+  {
+    "condición": "Original",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.84,
+    "f1_macro": 0.8304915325372588
+  },
+  {
+    "condición": "Original",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.86,
+    "f1_macro": 0.8549287787902589
+  },
+  {
+    "condición": "Ruido SNR 20 dB",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.3933333333333333,
+    "f1_macro": 0.33662483050705594
+  },
+  {
+    "condición": "Ruido SNR 20 dB",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.8666666666666667,
+    "f1_macro": 0.8636944927259587
+  },
+  {
+    "condición": "Ruido SNR 10 dB",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.3,
+    "f1_macro": 0.21542064963858598
+  },
+  {
+    "condición": "Ruido SNR 10 dB",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.7333333333333333,
+    "f1_macro": 0.7229394213857279
+  },
+  {
+    "condición": "Ruido SNR 5 dB",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.32,
+    "f1_macro": 0.22260487963301262
+  },
+  {
+    "condición": "Ruido SNR 5 dB",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.6666666666666666,
+    "f1_macro": 0.6377687933059139
+  },
+  {
+    "condición": "Volumen −20 dB",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.6133333333333333,
+    "f1_macro": 0.5886363636363637
+  },
+  {
+    "condición": "Volumen −20 dB",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.86,
+    "f1_macro": 0.8549287787902589
+  },
+  {
+    "condición": "Banda telefónica",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.1,
+    "f1_macro": 0.01818181818181818
+  },
+  {
+    "condición": "Banda telefónica",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.52,
+    "f1_macro": 0.4962152997763427
+  },
+  {
+    "condición": "Fragmento 3 s",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.7466666666666667,
+    "f1_macro": 0.7340217992183774
+  },
+  {
+    "condición": "Fragmento 3 s",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.8066666666666666,
+    "f1_macro": 0.7982286844713269
+  },
+  {
+    "condición": "Micrófono simulado",
+    "modelo": "SVM (features diseñados)",
+    "accuracy": 0.18666666666666668,
+    "f1_macro": 0.09950296616963283
+  },
+  {
+    "condición": "Micrófono simulado",
+    "modelo": "CNN (log-Mel)",
+    "accuracy": 0.6266666666666667,
+    "f1_macro": 0.5982694130219693
+  }
+]

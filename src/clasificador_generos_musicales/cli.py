@@ -3,6 +3,7 @@
 cgm prepare         # descarga GTZAN y extrae features → data/processed/gtzan_segments.npz
 cgm train-classic   # Cap. 5: CV agrupada + test → results/classic.json, figuras, modelo
 cgm train-cnn       # Cap. 6: CNN log-Mel + early stopping → results/cnn.json, figuras, modelo
+cgm robustness      # test degradado (ruido, volumen, micrófono) → results/robustez.json
 """
 
 from __future__ import annotations
@@ -95,7 +96,9 @@ def cmd_train_classic(args: argparse.Namespace) -> None:
         )
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    (RESULTS_DIR / "classic.json").write_text(json.dumps(out, indent=2, default=str))
+    (RESULTS_DIR / "classic.json").write_text(
+        json.dumps(out, indent=2, default=str), encoding="utf-8"
+    )
     config.MODELS_DIR.mkdir(exist_ok=True)
     joblib.dump(best_r.estimator, config.MODELS_DIR / "classic_final.joblib", compress=3)
     print(f"Mejor por CV: {best_name} → {config.MODELS_DIR / 'classic_final.joblib'}")
@@ -150,7 +153,7 @@ def cmd_train_cnn(args: argparse.Namespace) -> None:
         "history": res.history,
     }
     RESULTS_DIR.mkdir(exist_ok=True)
-    (RESULTS_DIR / f"{name}.json").write_text(json.dumps(out, indent=2))
+    (RESULTS_DIR / f"{name}.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
     evaluate.plot_training_curves(
         res.history, res.best_epoch, config.FIGURES_DIR / f"curvas_{name}.pdf"
     )
@@ -162,6 +165,34 @@ def cmd_train_cnn(args: argparse.Namespace) -> None:
     )
     cnn.save(config.MODELS_DIR / f"{name}_final.pt", res, cfg)
     print(f"→ results/{name}.json · {config.MODELS_DIR / f'{name}_final.pt'}")
+
+
+def cmd_robustness(args: argparse.Namespace) -> None:
+    from . import evaluate, predict, robustness
+
+    ds = data.SegmentDataset.load(DATASET_FILE)
+    masks = data.split_tracks(ds.track_id, ds.y)
+    test_ids = set(ds.track_id[masks["test"]])
+    genres_dir = data.find_genres_dir(args.source) if args.source else data.download_gtzan()
+    index = data.build_index(genres_dir)
+    index = index[index["track_id"].isin(test_ids)].reset_index(drop=True)
+    print(f"{len(index)} pistas de test · condiciones: {list(robustness.CONDITIONS)}")
+
+    predictors = {
+        "SVM (features diseñados)": predict.Predictor("classic"),
+        "CNN (log-Mel)": predict.Predictor("cnn"),
+    }
+    df = robustness.run(index, predictors, n_jobs=args.jobs)
+    table = df.pivot(index="condición", columns="modelo", values="accuracy")
+    print(table.loc[list(robustness.CONDITIONS)].round(3).to_string())
+
+    RESULTS_DIR.mkdir(exist_ok=True)
+    (RESULTS_DIR / "robustez.json").write_text(
+        json.dumps(df.to_dict(orient="records"), indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    evaluate.plot_robustness(df, config.FIGURES_DIR / "robustez.pdf")
+    print("→ results/robustez.json · report/figures/robustez.pdf")
 
 
 def main() -> None:
@@ -192,6 +223,11 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=config.SEED)
     p.add_argument("--name", default="cnn", help="Prefijo de resultados/figuras/modelo")
     p.set_defaults(func=cmd_train_cnn)
+
+    p = sub.add_parser("robustness", help="Test degradado: ruido, volumen, banda, micrófono")
+    p.add_argument("--source", help="Carpeta local de GTZAN (si no, caché de Kaggle)")
+    p.add_argument("--jobs", type=int, default=-1, help="Procesos en paralelo")
+    p.set_defaults(func=cmd_robustness)
 
     args = parser.parse_args()
     args.func(args)

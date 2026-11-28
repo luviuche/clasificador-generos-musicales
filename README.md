@@ -1,11 +1,15 @@
 # 🎵 Clasificador de géneros musicales
 
-Proyecto final de **Inteligencia Artificial II**. Clasifica un fragmento de audio (archivo
-subido o grabado con el micrófono) en uno de 10 géneros musicales, comparando las técnicas
-de los capítulos 5 y 6 de *Data-Driven Science and Engineering* (Brunton & Kutz, 2.ª ed.).
+Proyecto final de **Inteligencia Artificial II** — Universidad Distrital Francisco José de
+Caldas. Clasifica un fragmento de audio (archivo subido o grabado con el micrófono) en uno de
+10 géneros musicales, comparando las técnicas de los capítulos 5 y 6 de *Data-Driven Science
+and Engineering* (Brunton & Kutz, 2.ª ed.).
 
 | | |
 |---|---|
+| **Autores** | Luis Miguel Viuche Madroñero · Daniel Alejandro Chavez Bustos |
+| **Docente** | Duván Andrés Téllez Castro |
+| **Presentación** | 4 de diciembre de 2026 |
 | **Notebook reproducible** | [`notebooks/clasificador_generos.ipynb`](notebooks/clasificador_generos.ipynb) · [Abrir en Colab](https://colab.research.google.com/github/luviuche/clasificador-generos-musicales/blob/main/notebooks/clasificador_generos.ipynb) |
 | **Reporte técnico** | [`report/reporte.pdf`](report/reporte.pdf) |
 | **App** | `uv run streamlit run app/streamlit_app.py` |
@@ -54,7 +58,8 @@ de los capítulos 5 y 6 de *Data-Driven Science and Engineering* (Brunton & Kutz
 │   ├── classic.py     # pipelines sklearn (Cap. 5)
 │   ├── cnn.py         # CNN + entrenamiento (Cap. 6)
 │   ├── evaluate.py    # métricas y figuras
-│   ├── predict.py     # inferencia sobre audio arbitrario
+│   ├── predict.py     # inferencia sobre audio arbitrario (misma ruta que la app)
+│   ├── robustness.py  # degradaciones tipo micrófono para el test de robustez
 │   └── cli.py         # `cgm prepare | train-classic | train-cnn`
 ├── results/           # métricas en JSON (fuente de los números del reporte)
 ├── models/            # modelos finales para la app
@@ -70,6 +75,7 @@ uv run pytest                 # pruebas
 uv run cgm prepare            # descarga GTZAN (Kaggle) y extrae features
 uv run cgm train-classic      # Cap. 5: CV agrupada, test, figuras y modelo
 uv run cgm train-cnn          # Cap. 6: CNN log-Mel en GPU (~4 min en RTX 4060 Ti)
+uv run cgm robustness         # test degradado: ruido, volumen, banda, micrófono simulado
 uv run streamlit run app/streamlit_app.py
 ```
 
@@ -82,6 +88,6 @@ uv run streamlit run app/streamlit_app.py
 - [x] Fase 1 — Carga, segmentación, features y partición sin fuga
 - [x] Fase 2 — Modelos clásicos (Cap. 5) + validación cruzada (SVM-RBF: 0.84 por pista en test)
 - [x] Fase 3 — CNN (Cap. 6) + curvas de entrenamiento (0.858 ± 0.010 por pista, 3 semillas)
-- [ ] Fase 4 — Evaluación comparativa y figuras del reporte
+- [x] Fase 4 — Inferencia sobre audio arbitrario + robustez (micrófono simulado: CNN 0.63 vs SVM 0.19)
 - [ ] Fase 5 — App Streamlit (archivo + micrófono)
 - [ ] Fase 6 — Notebook Colab final, reporte en PDF, despliegue
