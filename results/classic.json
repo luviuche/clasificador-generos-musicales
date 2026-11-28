@@ -1,0 +1,100 @@
+{
+  "models": {
+    "kNN": {
+      "best_params": {
+        "clf__n_neighbors": 11,
+        "clf__weights": "distance"
+      },
+      "cv_mean": 0.6550150493502007,
+      "cv_std": 0.011749934610303603,
+      "test_segment": {
+        "accuracy": 0.6633333333333333,
+        "f1_macro": 0.661471484441697
+      },
+      "test_track": {
+        "accuracy": 0.7666666666666667,
+        "f1_macro": 0.7612814442407504
+      },
+      "fit_seconds": 3.3
+    },
+    "LDA": {
+      "best_params": {
+        "clf__shrinkage": null
+      },
+      "cv_mean": 0.6551243951957617,
+      "cv_std": 0.017498889047018344,
+      "test_segment": {
+        "accuracy": 0.6873333333333334,
+        "f1_macro": 0.6827314645604909
+      },
+      "test_track": {
+        "accuracy": 0.7933333333333333,
+        "f1_macro": 0.7882798569411473
+      },
+      "fit_seconds": 0.4
+    },
+    "Random Forest": {
+      "best_params": {
+        "clf__max_features": "sqrt",
+        "clf__min_samples_leaf": 1
+      },
+      "cv_mean": 0.7120755298500077,
+      "cv_std": 0.012844107364217202,
+      "test_segment": {
+        "accuracy": 0.728,
+        "f1_macro": 0.7243860955129373
+      },
+      "test_track": {
+        "accuracy": 0.7866666666666666,
+        "f1_macro": 0.7877351063030575
+      },
+      "fit_seconds": 61.8
+    },
+    "SVM-RBF": {
+      "best_params": {
+        "clf__C": 100,
+        "clf__gamma": "scale"
+      },
+      "cv_mean": 0.7368408891312124,
+      "cv_std": 0.020762808147210193,
+      "test_segment": {
+        "accuracy": 0.7386666666666667,
+        "f1_macro": 0.7257663284794458
+      },
+      "test_track": {
+        "accuracy": 0.84,
+        "f1_macro": 0.8304915325372588
+      },
+      "fit_seconds": 20.5
+    },
+    "PCA + SVM-RBF": {
+      "best_params": {
+        "clf__C": 10,
+        "clf__gamma": "scale",
+        "pca__n_components": 40
+      },
+      "cv_mean": 0.7033569662333499,
+      "cv_std": 0.01622277205664807,
+      "test_segment": {
+        "accuracy": 0.6893333333333334,
+        "f1_macro": 0.6665020418534524
+      },
+      "test_track": {
+        "accuracy": 0.8066666666666666,
+        "f1_macro": 0.7832802475829042
+      },
+      "fit_seconds": 10.1
+    }
+  },
+  "best": "SVM-RBF",
+  "leakage_svm": {
+    "aleatoria (por segmento)": {
+      "mean": 0.9303138307334808,
+      "std": 0.0046467612936285365
+    },
+    "agrupada (por pista)": {
+      "mean": 0.7368408891312124,
+      "std": 0.020762808147210193
+    }
+  }
+}

@@ -1,16 +1,21 @@
 """Línea de comandos: ``uv run cgm <comando>``.
 
-cgm prepare   # descarga GTZAN y extrae features → data/processed/gtzan_segments.npz
+cgm prepare         # descarga GTZAN y extrae features → data/processed/gtzan_segments.npz
+cgm train-classic   # Cap. 5: CV agrupada + test → results/classic.json, figuras, modelo
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
+import sys
+from pathlib import Path
 
 from . import config, data
 
 DATASET_FILE = config.PROCESSED_DIR / "gtzan_segments.npz"
+RESULTS_DIR = Path("results")
 
 
 def cmd_prepare(args: argparse.Namespace) -> None:
@@ -24,7 +29,82 @@ def cmd_prepare(args: argparse.Namespace) -> None:
     print(f"X_feat {ds.X_feat.shape} · X_mel {ds.X_mel.shape}")
 
 
+def cmd_train_classic(args: argparse.Namespace) -> None:
+    import joblib
+
+    from . import classic, evaluate, features
+
+    ds = data.SegmentDataset.load(DATASET_FILE)
+    masks = data.split_tracks(ds.track_id, ds.y)
+    # Los modelos clásicos no necesitan validación aparte: la CV la hace sobre train+val.
+    dev, test = ds.subset(masks["train"] | masks["val"]), ds.subset(masks["test"])
+    print(f"dev: {len(set(dev.track_id))} pistas · test: {len(set(test.track_id))} pistas")
+
+    zoo = classic.model_zoo()
+    if args.models:
+        zoo = {k: v for k, v in zoo.items() if k in args.models}
+
+    results, fitted = {}, {}
+    for name, (pipe, grid) in zoo.items():
+        r = classic.tune(name, pipe, grid, dev.X_feat, dev.y, dev.track_id)
+        ev = evaluate.evaluate_proba(r.estimator.predict_proba(test.X_feat), test.y, test.track_id)
+        fitted[name] = (r, ev)
+        results[name] = {
+            "best_params": {k: v for k, v in r.best_params.items()},
+            "cv_mean": r.cv_mean,
+            "cv_std": r.cv_std,
+            "test_segment": ev["segment"],
+            "test_track": ev["track"],
+            "fit_seconds": round(r.fit_seconds, 1),
+        }
+        print(
+            f"{name:15s} CV {r.cv_mean:.3f} ± {r.cv_std:.3f} | "
+            f"test seg {ev['segment']['accuracy']:.3f} · pista {ev['track']['accuracy']:.3f} "
+            f"| {r.best_params} ({r.fit_seconds:.0f} s)"
+        )
+
+    # El mejor se elige por CV, nunca por test.
+    best_name = max(results, key=lambda k: results[k]["cv_mean"])
+    best_r, best_ev = fitted[best_name]
+    out = {"models": results, "best": best_name}
+
+    if "SVM-RBF" in fitted:
+        leak = classic.leakage_experiment(
+            fitted["SVM-RBF"][0].base_estimator, dev.X_feat, dev.y, dev.track_id
+        )
+        out["leakage_svm"] = {k: {"mean": m, "std": s} for k, (m, s) in leak.items()}
+        for k, (m, s) in leak.items():
+            print(f"Fuga · CV {k}: {m:.3f} ± {s:.3f}")
+
+    if args.models:
+        print("Corrida parcial (--models): no se guardan resultados, figuras ni modelo.")
+        return
+
+    figs = config.FIGURES_DIR
+    evaluate.plot_confusion(
+        best_ev["y_track"],
+        best_ev["pred_track"],
+        figs / "cm_clasico.pdf",
+        title=f"{best_name} (test, por pista)",
+    )
+    if "Random Forest" in fitted:
+        rf = fitted["Random Forest"][0].estimator.named_steps["clf"]
+        evaluate.plot_feature_importance(
+            rf.feature_importances_, features.feature_names(), figs / "rf_importancia.pdf"
+        )
+
+    RESULTS_DIR.mkdir(exist_ok=True)
+    (RESULTS_DIR / "classic.json").write_text(json.dumps(out, indent=2, default=str))
+    config.MODELS_DIR.mkdir(exist_ok=True)
+    joblib.dump(best_r.estimator, config.MODELS_DIR / "classic_final.joblib", compress=3)
+    print(f"Mejor por CV: {best_name} → {config.MODELS_DIR / 'classic_final.joblib'}")
+
+
 def main() -> None:
+    # La consola de Windows usa cp1252 por defecto y falla con caracteres como "→" o "±".
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="cgm", description="Clasificador de géneros musicales")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -33,6 +113,10 @@ def main() -> None:
     p.add_argument("--source", help="Carpeta local de GTZAN (si no, se descarga de Kaggle)")
     p.add_argument("--jobs", type=int, default=-1, help="Procesos en paralelo")
     p.set_defaults(func=cmd_prepare)
+
+    p = sub.add_parser("train-classic", help="Modelos clásicos (Cap. 5)")
+    p.add_argument("--models", nargs="*", help="Subconjunto de modelos (por defecto, todos)")
+    p.set_defaults(func=cmd_train_classic)
 
     args = parser.parse_args()
     args.func(args)
