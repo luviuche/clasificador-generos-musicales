@@ -56,6 +56,7 @@ de los capítulos 5 y 6 de *Data-Driven Science and Engineering* (Brunton & Kutz
 │   ├── evaluate.py    # métricas y figuras
 │   ├── predict.py     # inferencia sobre audio arbitrario
 │   └── cli.py         # `cgm prepare | train-classic | train-cnn`
+├── results/           # métricas en JSON (fuente de los números del reporte)
 ├── models/            # modelos finales para la app
 ├── report/            # reporte.tex + figures/
 └── tests/
@@ -67,6 +68,7 @@ de los capítulos 5 y 6 de *Data-Driven Science and Engineering* (Brunton & Kutz
 uv sync --all-extras          # dependencias (+ streamlit)
 uv run pytest                 # pruebas
 uv run cgm prepare            # descarga GTZAN (Kaggle) y extrae features
+uv run cgm train-classic      # Cap. 5: CV agrupada, test, figuras y modelo
 uv run streamlit run app/streamlit_app.py
 ```
 
@@ -77,7 +79,7 @@ uv run streamlit run app/streamlit_app.py
 
 - [x] Fase 0 — Definición, stack, estructura, esqueleto del reporte
 - [x] Fase 1 — Carga, segmentación, features y partición sin fuga
-- [ ] Fase 2 — Modelos clásicos (Cap. 5) + validación cruzada
+- [x] Fase 2 — Modelos clásicos (Cap. 5) + validación cruzada (SVM-RBF: 0.84 por pista en test)
 - [ ] Fase 3 — CNN (Cap. 6) + curvas de entrenamiento
 - [ ] Fase 4 — Evaluación comparativa y figuras del reporte
 - [ ] Fase 5 — App Streamlit (archivo + micrófono)

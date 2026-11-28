@@ -46,8 +46,9 @@ feature space diseñado a mano (Cap.~5) a uno aprendido por una red convoluciona
 Se usa GTZAN~\cite{tzanetakis2002}: 1000 pistas de 30\,s (100 por género) a
 22\,050\,Hz, mono, en los géneros \emph{blues, classical, country, disco, hiphop, jazz,
 metal, pop, reggae} y \emph{rock}. Cada pista se divide en 10 segmentos de 3\,s sin
-solapamiento, lo que da $\approx$10\,000 ejemplos. \pendiente{N pistas válidas: se omite
-jazz.00054, corrupto en la versión de Kaggle.}
+solapamiento. La pista \texttt{jazz.00054} está corrupta en la copia de Kaggle y se omite,
+y 9 pistas duran algo menos de 30\,s (dan 9 segmentos): en total, 999 pistas y 9\,981
+segmentos.
 
 \textbf{Partición sin fuga.} Los 10 segmentos de una pista son casi idénticos entre sí;
 si se reparten al azar entre train y test el modelo ``reconoce la canción'' y el accuracy
@@ -61,11 +62,13 @@ de artistas y algunos duplicados en GTZAN, que se discuten como limitación.
 \textbf{Cap.~5 — features diseñados.} Por segmento se calculan 20 MFCC, 12 coeficientes de
 croma, 7 de contraste espectral, centroide, ancho de banda, \emph{rolloff}, tasa de cruces
 por cero y energía RMS; cada uno se resume por su media y su varianza temporal (88
-dimensiones). Sobre ese espacio se comparan kNN, LDA, Random Forest y SVM con kernel RBF,
-todos dentro de un \texttt{Pipeline} con \texttt{StandardScaler} (y PCA opcional) para que
-el escalado no vea los datos de validación. Los hiperparámetros ($C,\gamma$ del SVM;
-número de árboles y profundidad del bosque; $k$ del kNN) se eligen por búsqueda en rejilla
-logarítmica con validación cruzada agrupada.
+dimensiones). Sobre ese espacio se comparan kNN, LDA, Random Forest (500 árboles) y SVM con
+kernel RBF, con y sin PCA, todos dentro de un \texttt{Pipeline} con \texttt{StandardScaler}
+para que el escalado no vea los datos de validación. Los hiperparámetros ($C,\gamma$ del SVM;
+\texttt{max\_features} y tamaño mínimo de hoja del bosque; $k$ y ponderación del kNN;
+componentes del PCA) se eligen por búsqueda en rejilla logarítmica con validación cruzada
+agrupada sobre train+val (849 pistas). El modelo ganador se elige por CV, no por test; para
+obtener probabilidades del SVM se calibra con escalado de Platt.
 
 \textbf{Cap.~6 — features aprendidos.} Cada segmento se representa como un espectrograma
 log-Mel de $128\times130$ (128 bandas Mel, ventana de 2048 y salto de 512 muestras), tratado
@@ -88,24 +91,48 @@ entrenamiento y promedia las probabilidades de la CNN sobre todos los segmentos.
 \section{Resultados}
 \begin{table}[h]
 \centering\small
-\caption{Desempeño en el conjunto de test (por pista y por segmento).}
+\caption{Accuracy: CV agrupada por pista (media $\pm$ desv., segmentos) y test de 150
+pistas, por segmento y por pista.}
 \label{tab:resultados}
 \begin{tabular}{lccc}
 \toprule
 Modelo & CV (seg.) & Test seg. & Test pista \\
 \midrule
-kNN            & \pendiente{} & \pendiente{} & \pendiente{} \\
-LDA            & \pendiente{} & \pendiente{} & \pendiente{} \\
-Random Forest  & \pendiente{} & \pendiente{} & \pendiente{} \\
-SVM-RBF        & \pendiente{} & \pendiente{} & \pendiente{} \\
-CNN log-Mel    & --           & \pendiente{} & \pendiente{} \\
+kNN ($k{=}11$)          & $0.655\pm0.012$ & 0.663 & 0.767 \\
+LDA                     & $0.655\pm0.017$ & 0.687 & 0.793 \\
+Random Forest           & $0.712\pm0.013$ & 0.728 & 0.787 \\
+PCA(40) + SVM           & $0.703\pm0.016$ & 0.689 & 0.807 \\
+SVM-RBF ($C{=}100$)     & $\mathbf{0.737\pm0.021}$ & \textbf{0.739} & \textbf{0.840} \\
+CNN log-Mel             & --              & \pendiente{} & \pendiente{} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\pendiente{Figura: matriz de confusión de la CNN. Figura: curvas de pérdida train/val.
-Análisis: géneros más confundidos, importancia de variables del Random Forest, efecto de
-la partición por pista frente a la partición aleatoria (leakage), prueba con micrófono.}
+\textbf{Modelos clásicos.} El SVM-RBF es el mejor en CV y en test, seguido del Random
+Forest; los modelos de frontera más rígida (LDA) o puramente locales (kNN) quedan
+$\approx$8 puntos por debajo. Reducir a 40 componentes con PCA no ayuda: el espacio de 88
+features ya es compacto y el PCA, al ignorar las etiquetas, descarta varianza útil para
+separar. Agregar los 10 segmentos de cada pista sube el accuracy en unos 10 puntos (de
+0.739 a 0.840 con SVM), porque los errores de segmentos aislados se compensan. En la matriz
+de confusión (Fig.~\ref{fig:cm}) \emph{classical}, \emph{hiphop} y \emph{metal} se aciertan
+siempre, mientras que \emph{rock} (0.47, confundido con \emph{pop} y \emph{metal}) y
+\emph{disco} (0.53) son los más difíciles. En el Random Forest las variables más importantes
+son la media y la varianza de la energía RMS y el contraste espectral.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\columnwidth]{cm_clasico.pdf}
+\caption{Matriz de confusión del SVM-RBF en test (por pista), normalizada por fila.}
+\label{fig:cm}
+\end{figure}
+
+\textbf{Efecto del \emph{data leakage}.} Con los mismos hiperparámetros del SVM, una CV
+5-fold que reparte los \emph{segmentos} al azar da $0.930\pm0.005$, frente a
+$0.737\pm0.021$ cuando se agrupa por pista: casi 20 puntos de mejora ficticia por dejar que
+fragmentos de la misma canción aparezcan en entrenamiento y validación.
+
+\pendiente{CNN: curvas de pérdida, matriz de confusión, comparación con el SVM, prueba con
+micrófono.}
 
 \section{Conclusiones}
 \pendiente{Se redacta al cerrar los experimentos.}
