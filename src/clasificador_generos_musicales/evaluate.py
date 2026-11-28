@@ -97,7 +97,7 @@ def plot_feature_importance(
 def plot_training_curves(history: list[dict], best_epoch: int, path: Path) -> plt.Figure:
     """Pérdida y accuracy por época en train y validación (cf. Fig. 6.7 del libro)."""
     h = pd.DataFrame(history)
-    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.4), dpi=200)
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.0), dpi=200)
     for ax, metric, label in ((axes[0], "loss", "Cross-entropy"), (axes[1], "acc", "Accuracy")):
         ax.plot(h["epoch"], h[f"train_{metric}"], label="train", color="#3b6ea5")
         ax.plot(h["epoch"], h[f"val_{metric}"], label="validación", color="#d1603d")
@@ -107,6 +107,40 @@ def plot_training_curves(history: list[dict], best_epoch: int, path: Path) -> pl
         ax.tick_params(labelsize=7)
         ax.spines[["top", "right"]].set_visible(False)
     axes[0].legend(fontsize=7, frameon=False)
+    fig.tight_layout()
+    _save(fig, path)
+    return fig
+
+
+def plot_robustness(df: pd.DataFrame, path: Path) -> plt.Figure:
+    """Barras horizontales: accuracy por pista de cada modelo bajo cada degradación."""
+    conds = list(dict.fromkeys(df["condición"]))[::-1]
+    models = list(dict.fromkeys(df["modelo"]))
+    colors = ["#9aa5b1", "#3b6ea5", "#d1603d"]
+    h = 0.8 / len(models)
+    fig, ax = plt.subplots(figsize=(3.4, 2.9), dpi=200)
+    for k, m in enumerate(models):
+        vals = df[df["modelo"] == m].set_index("condición").loc[conds, "accuracy"]
+        pos = np.arange(len(conds)) + (k - (len(models) - 1) / 2) * h
+        ax.barh(pos, vals, height=h, label=m, color=colors[k % len(colors)])
+        for p, v in zip(pos, vals, strict=True):
+            ax.text(v + 0.01, p, f"{v:.2f}", va="center", fontsize=5.5)
+    ax.set_yticks(range(len(conds)), conds, fontsize=7)
+    ax.set_xlim(0, 1.08)
+    ax.axvline(0.1, color="gray", ls=":", lw=0.8)  # azar con 10 clases
+    ax.set_xlabel("Accuracy por pista (test)", fontsize=8)
+    ax.tick_params(axis="x", labelsize=7)
+    ax.spines[["top", "right"]].set_visible(False)
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(
+        handles[::-1],
+        labels[::-1],
+        fontsize=6.5,
+        frameon=False,
+        ncol=len(models),
+        loc="lower center",
+        bbox_to_anchor=(0.4, 1.0),
+    )
     fig.tight_layout()
     _save(fig, path)
     return fig

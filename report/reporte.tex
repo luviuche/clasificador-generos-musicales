@@ -3,7 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[spanish,es-tabla]{babel}
 \usepackage{lmodern}
-\usepackage[margin=1.8cm,columnsep=0.6cm]{geometry}
+\usepackage[margin=1.5cm,columnsep=0.6cm]{geometry}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -15,6 +15,9 @@
 
 \titlespacing*{\section}{0pt}{6pt}{3pt}
 \setlist{nosep,leftmargin=*}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
 \graphicspath{{figures/}}
 \hypersetup{colorlinks=true,urlcolor=blue!60!black,linkcolor=black,citecolor=black}
 
@@ -22,25 +25,27 @@
 \newcommand{\pendiente}[1]{\textcolor{red}{[#1]}}
 \newcommand{\repo}{https://github.com/luviuche/clasificador-generos-musicales}
 
-\title{\vspace{-1.2cm}\textbf{Clasificación de géneros musicales:\\features diseñados frente a features aprendidos}}
-\author{\pendiente{Nombre del estudiante} \\ \small Inteligencia Artificial II \;·\; \pendiente{Universidad, fecha}}
-\date{\vspace{-0.6cm}}
+\title{\vspace{-1.4cm}\textbf{Clasificación de géneros musicales:\\features diseñados frente a features aprendidos}}
+\author{%
+  Luis Miguel Viuche Madroñero \quad Daniel Alejandro Chavez Bustos \\[2pt]
+  \small Universidad Distrital Francisco José de Caldas \;·\; 4 de diciembre de 2026 \\
+  \small Inteligencia Artificial II \;·\; Docente: Duván Andrés Téllez Castro}
+\date{\vspace{-0.9cm}}
 
 \begin{document}
 \maketitle
 
-\noindent\textbf{Código:} \url{\repo} \;·\; notebook reproducible en Google Colab.
+{\noindent\raggedright\textbf{Código y notebook reproducible (Google Colab):}\\
+\url{\repo}\par}
 
 \section{Problema}
 Clasificar automáticamente el género de una pieza musical es una tarea clásica de
-\emph{music information retrieval}: útil para catalogar, recomendar y organizar
-bibliotecas de audio. Es difícil porque el género no es una propiedad física de la señal
-sino una convención cultural, y los límites entre géneros vecinos (rock, metal, country,
-blues) son difusos. El objetivo del proyecto es construir un clasificador de 10 géneros
-que funcione sobre un archivo de audio o una grabación de micrófono, y responder una
-pregunta metodológica central del curso: \emph{¿cuánto se gana al pasar de un
-feature space diseñado a mano (Cap.~5) a uno aprendido por una red convolucional
-(Cap.~6)?}
+\emph{music information retrieval}, útil para catalogar y recomendar música. Es difícil
+porque el género es una convención cultural, no una propiedad física de la señal, y los
+límites entre géneros vecinos son difusos. El objetivo es construir un clasificador de 10
+géneros que funcione sobre un archivo o una grabación de micrófono, y responder: \emph{¿cuánto
+se gana al pasar de un feature space diseñado a mano (Cap.~5) a uno aprendido por una red
+convolucional (Cap.~6)?}
 
 \section{Datos}
 Se usa GTZAN~\cite{tzanetakis2002}: 1000 pistas de 30\,s (100 por género) a
@@ -83,14 +88,10 @@ En cada batch se aplican aumentos de datos: desplazamiento temporal circular, un
 ruido aleatorio (de $-60$ a $-25$\,dB) que simula el micrófono y SpecAugment (máscaras de
 tiempo y de frecuencia). La normalización usa solo estadísticos de entrenamiento.
 
-\textbf{Evaluación.} Se reportan el accuracy y el F1 macro \emph{por segmento} y \emph{por
-pista} (promedio de las probabilidades de sus 10 segmentos), junto con la matriz de
-confusión del test. Para los modelos clásicos se informa la media $\pm$ la desviación de la
-validación cruzada.
-
-\textbf{Aplicación.} Una interfaz en Streamlit recibe un archivo (WAV, MP3, FLAC u OGG) o una
-grabación de micrófono, la remuestrea a 22\,050\,Hz, la segmenta igual que en el
-entrenamiento y promedia las probabilidades de la CNN sobre todos los segmentos.
+\textbf{Evaluación y aplicación.} Se reporta el accuracy \emph{por segmento} y \emph{por
+pista} (promedio de las probabilidades de sus segmentos) en el test. Una app en Streamlit
+recibe un archivo o una grabación de micrófono, descarta los tramos de silencio, la segmenta
+igual que en el entrenamiento y promedia las probabilidades de la CNN.
 
 \section{Resultados}
 \begin{table}[h]
@@ -135,14 +136,12 @@ fragmentos de la misma canción aparezcan en entrenamiento y validación.
 \textbf{CNN.} Aprender los features directamente del espectrograma supera al mejor modelo
 clásico por 6 puntos a nivel de segmento ($0.800\pm0.015$ frente a 0.739, media de 3
 semillas). A nivel de pista la ventaja se reduce a 2 puntos (0.858 frente a 0.840), que en
-un test de 150 pistas equivale a unas 3 canciones: la agregación de segmentos ya corrige
-buena parte de los errores del SVM. Los aumentos de datos son decisivos contra el
-sobreajuste: sin ellos la red llega a 0.92 de accuracy en train frente a 0.79 en validación
-y el \emph{early stopping} la detiene en la época 13; con ellos la brecha baja a unos 5 puntos
-(Fig.~\ref{fig:curvas}). La CNN corrige sobre todo \emph{disco} (0.53$\to$0.73) y
-\emph{blues} (0.93$\to$1.00), pero \emph{rock} sigue en 0.47, confundido con \emph{pop} y
-\emph{metal} (Fig.~\ref{fig:cm}): es el género más heterogéneo de GTZAN y ninguna de las dos
-representaciones lo separa bien.
+un test de 150 pistas son unas 3 canciones. Los aumentos de datos frenan el sobreajuste: sin
+ellos la red llega a 0.92 en train frente a 0.79 en validación y el \emph{early stopping} la
+detiene en la época 13; con ellos la brecha baja a unos 5 puntos (Fig.~\ref{fig:curvas}). La
+CNN corrige sobre todo \emph{disco} (0.53$\to$0.73), pero \emph{rock} sigue en 0.47,
+confundido con \emph{pop} y \emph{metal} (Fig.~\ref{fig:cm}): es el género más heterogéneo
+de GTZAN.
 
 \begin{figure}[h]
 \centering
@@ -154,17 +153,50 @@ validación (60), cuyos pesos se conservan.}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.8\columnwidth]{cm_cnn.pdf}
+\includegraphics[width=0.68\columnwidth]{cm_cnn.pdf}
 \caption{Matriz de confusión de la CNN en test (por pista), normalizada por fila.}
 \label{fig:cm}
 \end{figure}
 
-\pendiente{Prueba con micrófono / robustez al ruido (Fase 4).}
+\textbf{Robustez (micrófono simulado).} Las 150 pistas de test se degradan con ruido blanco,
+volumen $-20$\,dB, un filtro telefónico (300--3400\,Hz), un fragmento de 3\,s y una
+combinación que imita un micrófono (10\,s, banda 200--6000\,Hz, SNR 15\,dB y $-12$\,dB), y se
+clasifican con el mismo código de la app (Fig.~\ref{fig:robustez}). La diferencia entre
+modelos, mínima con audio limpio, se vuelve enorme: con ruido a SNR 20\,dB el SVM cae de
+0.84 a 0.39 y la CNN se mantiene (0.87); con el micrófono simulado obtienen 0.19 y 0.63.
+Los features diseñados son absolutos (la energía RMS, la variable más importante del bosque,
+cambia con el volumen; el ruido desplaza centroide y \emph{rolloff}), mientras que el
+log-Mel se normaliza respecto a su máximo y la CNN se entrenó con un piso de ruido: la
+ventaja viene de la representación \emph{y} del aumento de datos. El filtro telefónico, que
+ningún aumento cubre, degrada a ambos (0.52 y 0.10).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\columnwidth]{robustez.pdf}
+\caption{Accuracy por pista en test bajo degradaciones del audio. La línea punteada marca
+el azar (0.10).}
+\label{fig:robustez}
+\end{figure}
 
 \section{Conclusiones}
-\pendiente{Se redacta al cerrar los experimentos.}
+\begin{itemize}
+\item \textbf{El feature space decide} (Cap.~5): con features diseñados, el SVM-RBF alcanza
+0.84 por pista; aprender la representación con una CNN sube a 0.86. Con audio limpio el
+salto es modesto, porque la agregación por pista compensa los errores por segmento.
+\item \textbf{La diferencia real aparece fuera de la distribución de entrenamiento}: con
+ruido, volumen bajo o un micrófono, la CNN conserva el desempeño y el SVM se desploma. Por
+eso la aplicación usa la CNN.
+\item \textbf{La metodología pesa tanto como el modelo}: partir por segmentos en vez de por
+pistas inflaría el resultado en 19 puntos, y una sola corrida de la CNN no basta para
+afirmar que supera al SVM.
+\item \textbf{Limitaciones}: GTZAN es pequeño y repite artistas entre particiones
+\cite{sturm2013}, por lo que el test puede sobreestimar el desempeño real; \emph{rock} sigue
+sin resolverse, y el filtrado de banda degrada a ambos modelos. Como trabajo futuro quedan
+una partición filtrada por artista, aumentos de banda y reverberación, y datasets más
+grandes (p.\,ej. FMA).
+\end{itemize}
 
-\begin{thebibliography}{9}\small
+\begin{thebibliography}{9}\footnotesize\setlength{\itemsep}{0pt}
 \bibitem{brunton2022} S.~L. Brunton y J.~N. Kutz, \emph{Data-Driven Science and
 Engineering}, 2.ª ed. Cambridge University Press, 2022. Caps.~5 y 6.
 \bibitem{tzanetakis2002} G.~Tzanetakis y P.~Cook, ``Musical genre classification of audio
