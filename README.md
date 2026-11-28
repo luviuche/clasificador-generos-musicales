@@ -69,6 +69,7 @@ uv sync --all-extras          # dependencias (+ streamlit)
 uv run pytest                 # pruebas
 uv run cgm prepare            # descarga GTZAN (Kaggle) y extrae features
 uv run cgm train-classic      # Cap. 5: CV agrupada, test, figuras y modelo
+uv run cgm train-cnn          # Cap. 6: CNN log-Mel en GPU (~4 min en RTX 4060 Ti)
 uv run streamlit run app/streamlit_app.py
 ```
 
@@ -80,7 +81,7 @@ uv run streamlit run app/streamlit_app.py
 - [x] Fase 0 — Definición, stack, estructura, esqueleto del reporte
 - [x] Fase 1 — Carga, segmentación, features y partición sin fuga
 - [x] Fase 2 — Modelos clásicos (Cap. 5) + validación cruzada (SVM-RBF: 0.84 por pista en test)
-- [ ] Fase 3 — CNN (Cap. 6) + curvas de entrenamiento
+- [x] Fase 3 — CNN (Cap. 6) + curvas de entrenamiento (0.858 ± 0.010 por pista, 3 semillas)
 - [ ] Fase 4 — Evaluación comparativa y figuras del reporte
 - [ ] Fase 5 — App Streamlit (archivo + micrófono)
 - [ ] Fase 6 — Notebook Colab final, reporte en PDF, despliegue
