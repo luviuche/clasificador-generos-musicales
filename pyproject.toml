@@ -1,0 +1,60 @@
+[project]
+name = "clasificador-generos-musicales"
+version = "0.1.0"
+description = "Clasificador de géneros musicales (GTZAN) con métodos clásicos (SVM, Random Forest, kNN) y una CNN sobre espectrogramas Mel, con app Streamlit para audio subido o micrófono."
+readme = "README.md"
+authors = [
+    { name = "luviuche", email = "78326849+luviuche@users.noreply.github.com" }
+]
+# Colab usa Python 3.12: no exigir 3.13 para que `pip install git+...` funcione allí.
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "librosa>=0.10.2",
+    "soundfile>=0.12",
+    "joblib>=1.4",
+    "matplotlib>=3.9",
+    "tqdm>=4.66",
+    "kagglehub>=0.3",
+    "torch>=2.6",
+]
+
+[project.optional-dependencies]
+app = [
+    "streamlit>=1.40",
+]
+
+[project.scripts]
+cgm = "clasificador_generos_musicales.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "ipykernel>=6.29",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+# PyTorch con CUDA en Windows (RTX local). En Linux/Colab se usa el wheel de PyPI.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

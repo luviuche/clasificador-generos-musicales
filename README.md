@@ -1,0 +1,84 @@
+# 🎵 Clasificador de géneros musicales
+
+Proyecto final de **Inteligencia Artificial II**. Clasifica un fragmento de audio (archivo
+subido o grabado con el micrófono) en uno de 10 géneros musicales, comparando las técnicas
+de los capítulos 5 y 6 de *Data-Driven Science and Engineering* (Brunton & Kutz, 2.ª ed.).
+
+| | |
+|---|---|
+| **Notebook reproducible** | [`notebooks/clasificador_generos.ipynb`](notebooks/clasificador_generos.ipynb) · [Abrir en Colab](https://colab.research.google.com/github/luviuche/clasificador-generos-musicales/blob/main/notebooks/clasificador_generos.ipynb) |
+| **Reporte técnico** | [`report/reporte.pdf`](report/reporte.pdf) |
+| **App** | `uv run streamlit run app/streamlit_app.py` |
+
+## Idea
+
+> Dado un audio, ¿a qué género pertenece? Y, sobre todo, **¿qué tanto cambia el resultado
+> entre diseñar los features a mano (Cap. 5) y dejar que una red los aprenda (Cap. 6)?**
+
+1. **Datos** — GTZAN: 1000 pistas de 30 s, 10 géneros (100 por género), 22 050 Hz.
+2. **Segmentación** — cada pista se divide en 10 ventanas de 3 s (~10 000 ejemplos).
+   Las particiones se hacen **por pista** para evitar *data leakage*.
+3. **Cap. 5 — features diseñados + clasificadores clásicos**
+   MFCC, croma, contraste espectral, centroide, rolloff, ZCR y RMS (media y varianza)
+   → `StandardScaler` → (PCA) → SVM-RBF / Random Forest / kNN / LDA, con validación
+   cruzada agrupada por pista y búsqueda de hiperparámetros (C, γ).
+4. **Cap. 6 — CNN sobre espectrogramas log-Mel** (128 × 130) con convolución, pooling,
+   batch norm, dropout, Adam y *early stopping*.
+5. **Evaluación** — accuracy por segmento y por pista (promedio de probabilidades de sus 10
+   segmentos), F1 macro y matriz de confusión sobre un test que se usa una sola vez.
+6. **App** — Streamlit: sube un archivo o graba con el micrófono → se segmenta igual que en el
+   entrenamiento → probabilidades por género + espectrograma.
+
+## Stack
+
+| Capa | Herramienta |
+|---|---|
+| Entorno | Python 3.13 · [uv](https://docs.astral.sh/uv/) (en Colab: pip con Python 3.12) |
+| Audio | librosa · soundfile |
+| Cap. 5 | scikit-learn |
+| Cap. 6 | PyTorch (CUDA en local, GPU T4 en Colab) |
+| App | Streamlit (`st.audio_input` para micrófono) |
+| Reporte | LaTeX (MiKTeX / Overleaf) |
+| Calidad | pytest · ruff |
+
+## Estructura
+
+```
+├── app/streamlit_app.py           # interfaz: archivo o micrófono
+├── notebooks/clasificador_generos.ipynb   # entrega reproducible (Colab)
+├── src/clasificador_generos_musicales/
+│   ├── config.py      # parámetros globales (sr, ventanas, semilla, rutas)
+│   ├── audio.py       # carga y segmentación
+│   ├── features.py    # descriptores clásicos + espectrograma log-Mel
+│   ├── data.py        # descarga GTZAN, índice, extracción, partición por pista
+│   ├── classic.py     # pipelines sklearn (Cap. 5)
+│   ├── cnn.py         # CNN + entrenamiento (Cap. 6)
+│   ├── evaluate.py    # métricas y figuras
+│   ├── predict.py     # inferencia sobre audio arbitrario
+│   └── cli.py         # `cgm prepare | train-classic | train-cnn`
+├── models/            # modelos finales para la app
+├── report/            # reporte.tex + figures/
+└── tests/
+```
+
+## Uso local
+
+```bash
+uv sync --all-extras          # dependencias (+ streamlit)
+uv run pytest                 # pruebas
+uv run cgm prepare            # descarga GTZAN (Kaggle) y extrae features
+uv run streamlit run app/streamlit_app.py
+```
+
+> La descarga usa `kagglehub`. Si Kaggle pide autenticación, coloca tu `kaggle.json` en
+> `~/.kaggle/` o usa `uv run cgm prepare --source <carpeta_gtzan>`.
+
+## Hoja de ruta
+
+- [x] Fase 0 — Definición, stack, estructura, esqueleto del reporte
+- [x] Fase 1 — Carga, segmentación, features y partición sin fuga
+- [ ] Fase 2 — Modelos clásicos (Cap. 5) + validación cruzada
+- [ ] Fase 3 — CNN (Cap. 6) + curvas de entrenamiento
+- [ ] Fase 4 — Evaluación comparativa y figuras del reporte
+- [ ] Fase 5 — App Streamlit (archivo + micrófono)
+- [ ] Fase 6 — Notebook Colab final, reporte en PDF, despliegue

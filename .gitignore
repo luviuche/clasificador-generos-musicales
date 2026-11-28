@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv
+
+# Datos (GTZAN se descarga con `uv run cgm prepare`)
+data/
+
+# Modelos intermedios; el modelo final para la app se versiona explícitamente
+models/*
+!models/.gitkeep
+!models/cnn_final.pt
+!models/classic_final.joblib
+
+# LaTeX
+report/*.aux
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/*.bbl
+report/*.blg

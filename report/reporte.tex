@@ -1,0 +1,122 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm,columnsep=0.6cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+\titlespacing*{\section}{0pt}{6pt}{3pt}
+\setlist{nosep,leftmargin=*}
+\graphicspath{{figures/}}
+\hypersetup{colorlinks=true,urlcolor=blue!60!black,linkcolor=black,citecolor=black}
+
+% Marcador de lo que falta completar con resultados reales (se elimina al final)
+\newcommand{\pendiente}[1]{\textcolor{red}{[#1]}}
+\newcommand{\repo}{https://github.com/luviuche/clasificador-generos-musicales}
+
+\title{\vspace{-1.2cm}\textbf{Clasificación de géneros musicales:\\features diseñados frente a features aprendidos}}
+\author{\pendiente{Nombre del estudiante} \\ \small Inteligencia Artificial II \;·\; \pendiente{Universidad, fecha}}
+\date{\vspace{-0.6cm}}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Código:} \url{\repo} \;·\; notebook reproducible en Google Colab.
+
+\section{Problema}
+Clasificar automáticamente el género de una pieza musical es una tarea clásica de
+\emph{music information retrieval}: útil para catalogar, recomendar y organizar
+bibliotecas de audio. Es difícil porque el género no es una propiedad física de la señal
+sino una convención cultural, y los límites entre géneros vecinos (rock, metal, country,
+blues) son difusos. El objetivo del proyecto es construir un clasificador de 10 géneros
+que funcione sobre un archivo de audio o una grabación de micrófono, y responder una
+pregunta metodológica central del curso: \emph{¿cuánto se gana al pasar de un
+feature space diseñado a mano (Cap.~5) a uno aprendido por una red convolucional
+(Cap.~6)?}
+
+\section{Datos}
+Se usa GTZAN~\cite{tzanetakis2002}: 1000 pistas de 30\,s (100 por género) a
+22\,050\,Hz, mono, en los géneros \emph{blues, classical, country, disco, hiphop, jazz,
+metal, pop, reggae} y \emph{rock}. Cada pista se divide en 10 segmentos de 3\,s sin
+solapamiento, lo que da $\approx$10\,000 ejemplos. \pendiente{N pistas válidas: se omite
+jazz.00054, corrupto en la versión de Kaggle.}
+
+\textbf{Partición sin fuga.} Los 10 segmentos de una pista son casi idénticos entre sí;
+si se reparten al azar entre train y test el modelo ``reconoce la canción'' y el accuracy
+se infla (\emph{data leakage}). Por eso la partición se hace \emph{por pista},
+estratificada por género: 70\,\% entrenamiento, 15\,\% validación y 15\,\% test, que se
+usa una sola vez. La validación cruzada de los modelos clásicos también agrupa por pista
+(\texttt{StratifiedGroupKFold}, $k=5$). Sturm~\cite{sturm2013} documenta además repeticiones
+de artistas y algunos duplicados en GTZAN, que se discuten como limitación.
+
+\section{Metodología}
+\textbf{Cap.~5 — features diseñados.} Por segmento se calculan 20 MFCC, 12 coeficientes de
+croma, 7 de contraste espectral, centroide, ancho de banda, \emph{rolloff}, tasa de cruces
+por cero y energía RMS; cada uno se resume por su media y su varianza temporal (88
+dimensiones). Sobre ese espacio se comparan kNN, LDA, Random Forest y SVM con kernel RBF,
+todos dentro de un \texttt{Pipeline} con \texttt{StandardScaler} (y PCA opcional) para que
+el escalado no vea los datos de validación. Los hiperparámetros ($C,\gamma$ del SVM;
+número de árboles y profundidad del bosque; $k$ del kNN) se eligen por búsqueda en rejilla
+logarítmica con validación cruzada agrupada.
+
+\textbf{Cap.~6 — features aprendidos.} Cada segmento se representa como un espectrograma
+log-Mel de $128\times130$ (128 bandas Mel, ventana de 2048 y salto de 512 muestras), tratado
+como una imagen de un canal. La CNN encadena \pendiente{4} bloques
+\emph{convolución~$3\times3$ $\to$ batch norm $\to$ ReLU $\to$ max pooling}, \emph{global
+average pooling}, \emph{dropout} y una capa densa con softmax de 10 salidas. Se entrena
+con \emph{cross-entropy}, Adam y mini-batches de \pendiente{64}, aplicando \emph{early
+stopping} sobre la pérdida de validación y aumentos de datos (desplazamiento temporal,
+enmascarado de tiempo y frecuencia y ruido) para mejorar la robustez frente al micrófono.
+
+\textbf{Evaluación.} Se reportan el accuracy y el F1 macro \emph{por segmento} y \emph{por
+pista} (promedio de las probabilidades de sus 10 segmentos), junto con la matriz de
+confusión del test. Para los modelos clásicos se informa la media $\pm$ la desviación de la
+validación cruzada.
+
+\textbf{Aplicación.} Una interfaz en Streamlit recibe un archivo (WAV, MP3, FLAC u OGG) o una
+grabación de micrófono, la remuestrea a 22\,050\,Hz, la segmenta igual que en el
+entrenamiento y promedia las probabilidades de la CNN sobre todos los segmentos.
+
+\section{Resultados}
+\begin{table}[h]
+\centering\small
+\caption{Desempeño en el conjunto de test (por pista y por segmento).}
+\label{tab:resultados}
+\begin{tabular}{lccc}
+\toprule
+Modelo & CV (seg.) & Test seg. & Test pista \\
+\midrule
+kNN            & \pendiente{} & \pendiente{} & \pendiente{} \\
+LDA            & \pendiente{} & \pendiente{} & \pendiente{} \\
+Random Forest  & \pendiente{} & \pendiente{} & \pendiente{} \\
+SVM-RBF        & \pendiente{} & \pendiente{} & \pendiente{} \\
+CNN log-Mel    & --           & \pendiente{} & \pendiente{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\pendiente{Figura: matriz de confusión de la CNN. Figura: curvas de pérdida train/val.
+Análisis: géneros más confundidos, importancia de variables del Random Forest, efecto de
+la partición por pista frente a la partición aleatoria (leakage), prueba con micrófono.}
+
+\section{Conclusiones}
+\pendiente{Se redacta al cerrar los experimentos.}
+
+\begin{thebibliography}{9}\small
+\bibitem{brunton2022} S.~L. Brunton y J.~N. Kutz, \emph{Data-Driven Science and
+Engineering}, 2.ª ed. Cambridge University Press, 2022. Caps.~5 y 6.
+\bibitem{tzanetakis2002} G.~Tzanetakis y P.~Cook, ``Musical genre classification of audio
+signals'', \emph{IEEE Trans. Speech and Audio Processing}, 10(5):293--302, 2002.
+\bibitem{sturm2013} B.~L. Sturm, ``The GTZAN dataset: Its contents, its faults, their effects
+on evaluation, and its future use'', arXiv:1306.1461, 2013.
+\end{thebibliography}
+
+\end{document}
