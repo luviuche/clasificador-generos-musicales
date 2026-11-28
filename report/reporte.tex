@@ -72,12 +72,16 @@ obtener probabilidades del SVM se calibra con escalado de Platt.
 
 \textbf{Cap.~6 — features aprendidos.} Cada segmento se representa como un espectrograma
 log-Mel de $128\times130$ (128 bandas Mel, ventana de 2048 y salto de 512 muestras), tratado
-como una imagen de un canal. La CNN encadena \pendiente{4} bloques
-\emph{convolución~$3\times3$ $\to$ batch norm $\to$ ReLU $\to$ max pooling}, \emph{global
-average pooling}, \emph{dropout} y una capa densa con softmax de 10 salidas. Se entrena
-con \emph{cross-entropy}, Adam y mini-batches de \pendiente{64}, aplicando \emph{early
-stopping} sobre la pérdida de validación y aumentos de datos (desplazamiento temporal,
-enmascarado de tiempo y frecuencia y ruido) para mejorar la robustez frente al micrófono.
+como una imagen de un canal. La CNN encadena 4 bloques \emph{convolución~$3\times3$ $\to$
+batch norm $\to$ ReLU $\to$ max pooling~$2\times2$} (32, 64, 128 y 256 filtros),
+\emph{global average pooling}, \emph{dropout} ($p=0.3$) y una capa densa con softmax de 10
+salidas: 390\,890 parámetros, pocos a propósito dado el tamaño del dataset. Se entrena con
+\emph{cross-entropy} y AdamW (tasa $10^{-3}$, mini-batches de 64, tasa reducida a la mitad
+cuando la validación se estanca) sobre las mismas 699 pistas de entrenamiento; las 150 de
+validación se usan para \emph{early stopping} (se conservan los pesos de la mejor época).
+En cada batch se aplican aumentos de datos: desplazamiento temporal circular, un piso de
+ruido aleatorio (de $-60$ a $-25$\,dB) que simula el micrófono y SpecAugment (máscaras de
+tiempo y de frecuencia). La normalización usa solo estadísticos de entrenamiento.
 
 \textbf{Evaluación.} Se reportan el accuracy y el F1 macro \emph{por segmento} y \emph{por
 pista} (promedio de las probabilidades de sus 10 segmentos), junto con la matriz de
@@ -91,19 +95,24 @@ entrenamiento y promedia las probabilidades de la CNN sobre todos los segmentos.
 \section{Resultados}
 \begin{table}[h]
 \centering\small
-\caption{Accuracy: CV agrupada por pista (media $\pm$ desv., segmentos) y test de 150
-pistas, por segmento y por pista.}
+\caption{Accuracy. CV: validación cruzada agrupada por pista, por segmento (media$\pm$desv.).
+Test (150 pistas): por segmento y por pista. CNN: media$\pm$desv. de 3 semillas.}
 \label{tab:resultados}
-\begin{tabular}{lccc}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\sd}[1]{{\scriptsize$\pm$#1}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Modelo & CV (seg.) & Test seg. & Test pista \\
+& CV & \multicolumn{2}{c}{Test} \\ \cmidrule(l){3-4}
+Modelo & segmento & segmento & pista \\
 \midrule
-kNN ($k{=}11$)          & $0.655\pm0.012$ & 0.663 & 0.767 \\
-LDA                     & $0.655\pm0.017$ & 0.687 & 0.793 \\
-Random Forest           & $0.712\pm0.013$ & 0.728 & 0.787 \\
-PCA(40) + SVM           & $0.703\pm0.016$ & 0.689 & 0.807 \\
-SVM-RBF ($C{=}100$)     & $\mathbf{0.737\pm0.021}$ & \textbf{0.739} & \textbf{0.840} \\
-CNN log-Mel             & --              & \pendiente{} & \pendiente{} \\
+kNN ($k{=}11$)      & 0.655\sd{.012} & 0.663 & 0.767 \\
+LDA                 & 0.655\sd{.017} & 0.687 & 0.793 \\
+Random Forest       & 0.712\sd{.013} & 0.728 & 0.787 \\
+PCA(40) + SVM       & 0.703\sd{.016} & 0.689 & 0.807 \\
+SVM-RBF ($C{=}100$) & \textbf{0.737}\sd{.021} & 0.739 & 0.840 \\
+\midrule
+CNN sin aumentos    & --  & 0.782 & 0.847 \\
+CNN                 & --  & \textbf{0.800}\sd{.015} & \textbf{0.858}\sd{.010} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -113,26 +122,44 @@ Forest; los modelos de frontera más rígida (LDA) o puramente locales (kNN) que
 $\approx$8 puntos por debajo. Reducir a 40 componentes con PCA no ayuda: el espacio de 88
 features ya es compacto y el PCA, al ignorar las etiquetas, descarta varianza útil para
 separar. Agregar los 10 segmentos de cada pista sube el accuracy en unos 10 puntos (de
-0.739 a 0.840 con SVM), porque los errores de segmentos aislados se compensan. En la matriz
-de confusión (Fig.~\ref{fig:cm}) \emph{classical}, \emph{hiphop} y \emph{metal} se aciertan
-siempre, mientras que \emph{rock} (0.47, confundido con \emph{pop} y \emph{metal}) y
-\emph{disco} (0.53) son los más difíciles. En el Random Forest las variables más importantes
-son la media y la varianza de la energía RMS y el contraste espectral.
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.85\columnwidth]{cm_clasico.pdf}
-\caption{Matriz de confusión del SVM-RBF en test (por pista), normalizada por fila.}
-\label{fig:cm}
-\end{figure}
+0.739 a 0.840 con SVM), porque los errores de segmentos aislados se compensan. El SVM acierta
+siempre \emph{classical}, \emph{hiphop} y \emph{metal}, pero falla en \emph{rock} (0.47) y
+\emph{disco} (0.53). En el Random Forest las variables más importantes son la media y la
+varianza de la energía RMS y el contraste espectral.
 
 \textbf{Efecto del \emph{data leakage}.} Con los mismos hiperparámetros del SVM, una CV
 5-fold que reparte los \emph{segmentos} al azar da $0.930\pm0.005$, frente a
 $0.737\pm0.021$ cuando se agrupa por pista: casi 20 puntos de mejora ficticia por dejar que
 fragmentos de la misma canción aparezcan en entrenamiento y validación.
 
-\pendiente{CNN: curvas de pérdida, matriz de confusión, comparación con el SVM, prueba con
-micrófono.}
+\textbf{CNN.} Aprender los features directamente del espectrograma supera al mejor modelo
+clásico por 6 puntos a nivel de segmento ($0.800\pm0.015$ frente a 0.739, media de 3
+semillas). A nivel de pista la ventaja se reduce a 2 puntos (0.858 frente a 0.840), que en
+un test de 150 pistas equivale a unas 3 canciones: la agregación de segmentos ya corrige
+buena parte de los errores del SVM. Los aumentos de datos son decisivos contra el
+sobreajuste: sin ellos la red llega a 0.92 de accuracy en train frente a 0.79 en validación
+y el \emph{early stopping} la detiene en la época 13; con ellos la brecha baja a unos 5 puntos
+(Fig.~\ref{fig:curvas}). La CNN corrige sobre todo \emph{disco} (0.53$\to$0.73) y
+\emph{blues} (0.93$\to$1.00), pero \emph{rock} sigue en 0.47, confundido con \emph{pop} y
+\emph{metal} (Fig.~\ref{fig:cm}): es el género más heterogéneo de GTZAN y ninguna de las dos
+representaciones lo separa bien.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{curvas_cnn.pdf}
+\caption{Curvas de la CNN (semilla 42). La línea punteada marca la mejor época de
+validación (60), cuyos pesos se conservan.}
+\label{fig:curvas}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\columnwidth]{cm_cnn.pdf}
+\caption{Matriz de confusión de la CNN en test (por pista), normalizada por fila.}
+\label{fig:cm}
+\end{figure}
+
+\pendiente{Prueba con micrófono / robustez al ruido (Fase 4).}
 
 \section{Conclusiones}
 \pendiente{Se redacta al cerrar los experimentos.}

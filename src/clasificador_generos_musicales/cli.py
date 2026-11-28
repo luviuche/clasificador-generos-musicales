@@ -2,6 +2,7 @@
 
 cgm prepare         # descarga GTZAN y extrae features → data/processed/gtzan_segments.npz
 cgm train-classic   # Cap. 5: CV agrupada + test → results/classic.json, figuras, modelo
+cgm train-cnn       # Cap. 6: CNN log-Mel + early stopping → results/cnn.json, figuras, modelo
 """
 
 from __future__ import annotations
@@ -100,6 +101,69 @@ def cmd_train_classic(args: argparse.Namespace) -> None:
     print(f"Mejor por CV: {best_name} → {config.MODELS_DIR / 'classic_final.joblib'}")
 
 
+def cmd_train_cnn(args: argparse.Namespace) -> None:
+    from . import cnn, evaluate
+
+    ds = data.SegmentDataset.load(DATASET_FILE)
+    masks = data.split_tracks(ds.track_id, ds.y)  # misma partición que los modelos clásicos
+    tr, va, te = (ds.subset(masks[k]) for k in ("train", "val", "test"))
+    cfg = cnn.TrainConfig(
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        dropout=args.dropout,
+        patience=args.patience,
+        augment=not args.no_augment,
+        seed=args.seed,
+    )
+    device = cnn.default_device()
+    n_params = cnn.count_parameters(cnn.GenreCNN(dropout=cfg.dropout))
+    print(f"Dispositivo: {device} · parámetros: {n_params:,} · {cfg}")
+    print(f"train {len(tr.y)} seg · val {len(va.y)} seg · test {len(te.y)} seg")
+
+    res = cnn.train(tr.X_mel, tr.y, va.X_mel, va.y, cfg, device)
+    ev_val = evaluate.evaluate_proba(
+        cnn.predict_proba(res.model, va.X_mel, res.norm), va.y, va.track_id
+    )
+    # El test se toca una sola vez, al final.
+    ev = evaluate.evaluate_proba(
+        cnn.predict_proba(res.model, te.X_mel, res.norm), te.y, te.track_id
+    )
+    print(
+        f"Mejor época {res.best_epoch} ({res.seconds:.0f} s) | "
+        f"val pista {ev_val['track']['accuracy']:.3f} | "
+        f"test seg {ev['segment']['accuracy']:.3f} · pista {ev['track']['accuracy']:.3f} "
+        f"(F1 {ev['track']['f1_macro']:.3f})"
+    )
+
+    name = args.name
+    out = {
+        "train_config": cfg.__dict__,
+        "parameters": n_params,
+        "device": str(device),
+        "best_epoch": res.best_epoch,
+        "seconds": round(res.seconds, 1),
+        "val_segment": ev_val["segment"],
+        "val_track": ev_val["track"],
+        "test_segment": ev["segment"],
+        "test_track": ev["track"],
+        "history": res.history,
+    }
+    RESULTS_DIR.mkdir(exist_ok=True)
+    (RESULTS_DIR / f"{name}.json").write_text(json.dumps(out, indent=2))
+    evaluate.plot_training_curves(
+        res.history, res.best_epoch, config.FIGURES_DIR / f"curvas_{name}.pdf"
+    )
+    evaluate.plot_confusion(
+        ev["y_track"],
+        ev["pred_track"],
+        config.FIGURES_DIR / f"cm_{name}.pdf",
+        title="CNN log-Mel (test, por pista)",
+    )
+    cnn.save(config.MODELS_DIR / f"{name}_final.pt", res, cfg)
+    print(f"→ results/{name}.json · {config.MODELS_DIR / f'{name}_final.pt'}")
+
+
 def main() -> None:
     # La consola de Windows usa cp1252 por defecto y falla con caracteres como "→" o "±".
     for stream in (sys.stdout, sys.stderr):
@@ -117,6 +181,17 @@ def main() -> None:
     p = sub.add_parser("train-classic", help="Modelos clásicos (Cap. 5)")
     p.add_argument("--models", nargs="*", help="Subconjunto de modelos (por defecto, todos)")
     p.set_defaults(func=cmd_train_classic)
+
+    p = sub.add_parser("train-cnn", help="CNN sobre log-Mel (Cap. 6)")
+    p.add_argument("--epochs", type=int, default=80)
+    p.add_argument("--batch-size", type=int, default=64)
+    p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--dropout", type=float, default=0.3)
+    p.add_argument("--patience", type=int, default=12)
+    p.add_argument("--no-augment", action="store_true", help="Desactiva el aumento de datos")
+    p.add_argument("--seed", type=int, default=config.SEED)
+    p.add_argument("--name", default="cnn", help="Prefijo de resultados/figuras/modelo")
+    p.set_defaults(func=cmd_train_cnn)
 
     args = parser.parse_args()
     args.func(args)

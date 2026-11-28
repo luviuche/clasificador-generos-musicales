@@ -94,6 +94,24 @@ def plot_feature_importance(
     return fig
 
 
+def plot_training_curves(history: list[dict], best_epoch: int, path: Path) -> plt.Figure:
+    """Pérdida y accuracy por época en train y validación (cf. Fig. 6.7 del libro)."""
+    h = pd.DataFrame(history)
+    fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.4), dpi=200)
+    for ax, metric, label in ((axes[0], "loss", "Cross-entropy"), (axes[1], "acc", "Accuracy")):
+        ax.plot(h["epoch"], h[f"train_{metric}"], label="train", color="#3b6ea5")
+        ax.plot(h["epoch"], h[f"val_{metric}"], label="validación", color="#d1603d")
+        ax.axvline(best_epoch, color="gray", ls="--", lw=0.8)
+        ax.set_xlabel("Época", fontsize=8)
+        ax.set_ylabel(label, fontsize=8)
+        ax.tick_params(labelsize=7)
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].legend(fontsize=7, frameon=False)
+    fig.tight_layout()
+    _save(fig, path)
+    return fig
+
+
 def _save(fig: plt.Figure, path: Path) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
