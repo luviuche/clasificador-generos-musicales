@@ -8,14 +8,14 @@
       "cv_mean": 0.6550150493502007,
       "cv_std": 0.011749934610303603,
       "test_segment": {
-        "accuracy": 0.6633333333333333,
-        "f1_macro": 0.661471484441697
+        "accuracy": 0.6626666666666666,
+        "f1_macro": 0.6607171712425755
       },
       "test_track": {
         "accuracy": 0.7666666666666667,
         "f1_macro": 0.7612814442407504
       },
-      "fit_seconds": 3.3
+      "fit_seconds": 4.7
     },
     "LDA": {
       "best_params": {
@@ -31,7 +31,7 @@
         "accuracy": 0.7933333333333333,
         "f1_macro": 0.7882798569411473
       },
-      "fit_seconds": 0.4
+      "fit_seconds": 0.7
     },
     "Random Forest": {
       "best_params": {
@@ -48,7 +48,7 @@
         "accuracy": 0.7866666666666666,
         "f1_macro": 0.7877351063030575
       },
-      "fit_seconds": 61.8
+      "fit_seconds": 260.9
     },
     "SVM-RBF": {
       "best_params": {
@@ -65,7 +65,7 @@
         "accuracy": 0.84,
         "f1_macro": 0.8304915325372588
       },
-      "fit_seconds": 20.5
+      "fit_seconds": 67.8
     },
     "PCA + SVM-RBF": {
       "best_params": {
@@ -83,7 +83,7 @@
         "accuracy": 0.8066666666666666,
         "f1_macro": 0.7832802475829042
       },
-      "fit_seconds": 10.1
+      "fit_seconds": 22.7
     }
   },
   "best": "SVM-RBF",
