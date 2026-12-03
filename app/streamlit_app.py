@@ -9,7 +9,6 @@ import torch
 from clasificador_generos_musicales import predict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-# MODEL_PATH = PROJECT_ROOT / "models" / "entrenamiento_dona" / "cnn_final.pt"
 MODEL_PATH = PROJECT_ROOT / "models" / "cnn_final.pt"
 MAX_SECONDS = 30.0
 # La CPU evita incompatibilidades entre la GPU local y el wheel de PyTorch instalado.
@@ -88,7 +87,8 @@ file_tab, microphone_tab = st.tabs(["Archivo de audio", "Micrófono"])
 with file_tab:
     uploaded_file = st.file_uploader(
         "Selecciona un archivo de audio",
-        type=["wav", "mp3", "flac", "ogg", "m4a"],
+        # libsndfile (soundfile) lee estos formatos sin ffmpeg; m4a/aac requeriría ffmpeg.
+        type=["wav", "mp3", "flac", "ogg"],
         help="Se analizan como máximo 30 segundos centrados de la pista.",
     )
     if uploaded_file is not None:
