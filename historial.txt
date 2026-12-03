@@ -1,1 +1,0 @@
- 1945  history 1 > historial.txt

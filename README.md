@@ -30,8 +30,10 @@ and Engineering* (Brunton & Kutz, 2.ª ed.).
    batch norm, dropout, Adam y *early stopping*.
 5. **Evaluación** — accuracy por segmento y por pista (promedio de probabilidades de sus 10
    segmentos), F1 macro y matriz de confusión sobre un test que se usa una sola vez.
-6. **App** — Streamlit: sube un archivo o graba con el micrófono → se segmenta igual que en el
-   entrenamiento → probabilidades por género + espectrograma.
+6. **App** — Streamlit: sube un archivo (WAV, MP3, FLAC, OGG) o graba con el micrófono → se
+   descartan silencios y se segmenta igual que en el entrenamiento → probabilidades por
+   género, evolución a lo largo del audio y espectrograma log-Mel. Permite elegir la CNN, el
+   SVM o comparar ambos lado a lado.
 
 ## Stack
 
@@ -89,5 +91,5 @@ uv run streamlit run app/streamlit_app.py
 - [x] Fase 2 — Modelos clásicos (Cap. 5) + validación cruzada (SVM-RBF: 0.84 por pista en test)
 - [x] Fase 3 — CNN (Cap. 6) + curvas de entrenamiento (0.858 ± 0.010 por pista, 3 semillas)
 - [x] Fase 4 — Inferencia sobre audio arbitrario + robustez (micrófono simulado: CNN 0.63 vs SVM 0.19)
-- [ ] Fase 5 — App Streamlit (archivo + micrófono)
+- [x] Fase 5 — App Streamlit (archivo + micrófono, CNN/SVM/comparación, evolución temporal, espectrograma)
 - [ ] Fase 6 — Notebook Colab final, reporte en PDF, despliegue

@@ -12,6 +12,10 @@ wheels/
 # Virtual environments
 .venv
 
+# Configuración local del IDE (cada uno tiene su intérprete y rutas)
+.idea/
+.vscode/
+
 # Datos (GTZAN se descarga con `uv run cgm prepare`)
 data/
 
