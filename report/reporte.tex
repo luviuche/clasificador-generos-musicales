@@ -1,7 +1,7 @@
 \documentclass[10pt,twocolumn,letterpaper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[spanish,es-tabla]{babel}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
 \usepackage{lmodern}
 \usepackage[margin=1.5cm,columnsep=0.6cm]{geometry}
 \usepackage{amsmath}
@@ -35,8 +35,11 @@
 \begin{document}
 \maketitle
 
-{\noindent\raggedright\textbf{Código y notebook reproducible (Google Colab):}\\
-\url{\repo}\par}
+{\noindent\raggedright\small\textbf{Código:}
+\href{\repo}{github.com/luviuche/clasificador-generos-musicales}\\
+\textbf{Notebook reproducible:}
+\href{https://colab.research.google.com/github/luviuche/clasificador-generos-musicales/blob/main/notebooks/clasificador_generos.ipynb}{abrir
+en Google Colab} (\texttt{notebooks/clasificador\_generos.ipynb})\par}
 
 \section{Problema}
 Clasificar automáticamente el género de una pieza musical es una tarea clásica de
@@ -130,7 +133,7 @@ varianza de la energía RMS y el contraste espectral.
 
 \textbf{Efecto del \emph{data leakage}.} Con los mismos hiperparámetros del SVM, una CV
 5-fold que reparte los \emph{segmentos} al azar da $0.930\pm0.005$, frente a
-$0.737\pm0.021$ cuando se agrupa por pista: casi 20 puntos de mejora ficticia por dejar que
+$0.737\pm0.021$ cuando se agrupa por pista: 19 puntos de mejora ficticia por dejar que
 fragmentos de la misma canción aparezcan en entrenamiento y validación.
 
 \textbf{CNN.} Aprender los features directamente del espectrograma supera al mejor modelo
