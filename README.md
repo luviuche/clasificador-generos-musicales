@@ -69,7 +69,23 @@ and Engineering* (Brunton & Kutz, 2.ª ed.).
 └── tests/
 ```
 
-## Uso local
+## Reproducir los resultados
+
+**Opción 1 — Notebook (entregable):** abre
+[`notebooks/clasificador_generos.ipynb`](notebooks/clasificador_generos.ipynb)
+[en Colab](https://colab.research.google.com/github/luviuche/clasificador-generos-musicales/blob/main/notebooks/clasificador_generos.ipynb),
+elige un entorno con GPU (T4) y ejecuta todo (≈30–40 min). El notebook:
+
+- reentrena todo desde cero y escribe en `outputs/` (nunca sobrescribe `models/`,
+  `results/` ni `report/figures/`);
+- carga los modelos publicados en `models/` y reproduce **exactamente** las cifras del reporte;
+- sin GPU, omite el reentrenamiento de la CNN (en CPU tarda horas) y usa el modelo publicado.
+
+Ya está guardado con sus salidas (ejecutado en una RTX 4060 Ti): en esa GPU, reentrenar con la
+semilla 42 reproduce el modelo publicado (mejor época 60, 0.860 por pista). En otro hardware
+los números varían ligeramente; por eso el reporte informa media ± desviación de 3 semillas.
+
+**Opción 2 — Línea de comandos:**
 
 ```bash
 uv sync --all-extras          # dependencias (+ streamlit)
@@ -92,4 +108,5 @@ uv run streamlit run app/streamlit_app.py
 - [x] Fase 3 — CNN (Cap. 6) + curvas de entrenamiento (0.858 ± 0.010 por pista, 3 semillas)
 - [x] Fase 4 — Inferencia sobre audio arbitrario + robustez (micrófono simulado: CNN 0.63 vs SVM 0.19)
 - [x] Fase 5 — App Streamlit (archivo + micrófono, CNN/SVM/comparación, evolución temporal, espectrograma)
-- [ ] Fase 6 — Notebook Colab final, reporte en PDF, despliegue
+- [x] Fase 6 — Notebook reproducible (Colab), reporte final en PDF
+- [ ] Opcional — Despliegue de la app en Streamlit Community Cloud

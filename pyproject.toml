@@ -11,7 +11,9 @@ requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26",
     "pandas>=2.2",
-    "scikit-learn>=1.5",
+    # models/classic_final.joblib se serializó con 1.9: los pickles de sklearn no son
+    # portables entre versiones menores, así que Colab debe actualizar.
+    "scikit-learn>=1.9",
     "librosa>=0.10.2",
     "soundfile>=0.12",
     "joblib>=1.4",
@@ -19,6 +21,7 @@ dependencies = [
     "tqdm>=4.66",
     "kagglehub>=0.3",
     "torch>=2.6",
+    "pandas-stubs~=3.1.1",
 ]
 
 [project.optional-dependencies]

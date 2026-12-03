@@ -34,3 +34,6 @@ report/*.fdb_latexmk
 report/*.synctex.gz
 report/*.bbl
 report/*.blg
+
+# Salidas del notebook (lo que reentrena no pisa los artefactos publicados)
+outputs/
