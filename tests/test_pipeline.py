@@ -33,6 +33,26 @@ def test_feature_shapes_and_names():
     assert m.shape == (config.N_MELS, config.MEL_FRAMES)
 
 
+def test_find_genres_dir_skips_image_folders(tmp_path):
+    # Estructura de la copia de Kaggle: una carpeta de PNG con las mismas subcarpetas de géneros.
+    # Se nombra para que aparezca primero (en Colab rglob la devolvía antes que la de audio).
+    images, wavs = tmp_path / "Data" / "a_images_original", tmp_path / "Data" / "genres_original"
+    for g in config.GENRES:
+        (images / g).mkdir(parents=True)
+        (images / g / f"{g}00000.png").touch()
+        (wavs / g).mkdir(parents=True)
+        (wavs / g / f"{g}.00000.wav").touch()
+    assert data.find_genres_dir(tmp_path) == wavs
+    assert len(data.build_index(wavs)) == len(config.GENRES)
+
+
+def test_build_index_fails_clearly_without_wavs(tmp_path):
+    import pytest
+
+    with pytest.raises(FileNotFoundError):
+        data.build_index(tmp_path)
+
+
 def test_split_has_no_track_leakage():
     rng = np.random.default_rng(0)
     tracks = np.repeat([f"t{i}" for i in range(200)], 10)

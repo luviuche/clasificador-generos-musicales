@@ -34,12 +34,19 @@ def download_gtzan() -> Path:
 
 
 def find_genres_dir(root: Path) -> Path:
-    """Localiza la carpeta que contiene ``blues/``, ``classical/``… dentro de ``root``."""
+    """Localiza la carpeta con ``blues/*.wav``, ``classical/*.wav``… dentro de ``root``.
+
+    La copia de Kaggle trae también ``images_original/`` con las mismas subcarpetas de géneros
+    pero llenas de PNG; por eso se exige que cada subcarpeta contenga archivos ``.wav``. El
+    orden de ``rglob`` depende del sistema de archivos (en Colab aparece primero la de imágenes).
+    """
     root = Path(root)
-    for candidate in [root, *root.rglob("*")]:
-        if candidate.is_dir() and all((candidate / g).is_dir() for g in config.GENRES):
+    for candidate in sorted([root, *root.rglob("*")]):
+        if candidate.is_dir() and all(
+            (candidate / g).is_dir() and any((candidate / g).glob("*.wav")) for g in config.GENRES
+        ):
             return candidate
-    raise FileNotFoundError(f"No se encontró la estructura de géneros de GTZAN en {root}")
+    raise FileNotFoundError(f"No se encontraron los .wav de GTZAN por género en {root}")
 
 
 def build_index(genres_dir: Path) -> pd.DataFrame:
@@ -49,6 +56,8 @@ def build_index(genres_dir: Path) -> pd.DataFrame:
         for g in config.GENRES
         for p in sorted((Path(genres_dir) / g).glob("*.wav"))
     ]
+    if not rows:
+        raise FileNotFoundError(f"No hay archivos .wav de géneros en {genres_dir}")
     return pd.DataFrame(rows)
 
 
