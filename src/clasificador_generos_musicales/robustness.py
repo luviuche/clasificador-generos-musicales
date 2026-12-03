@@ -6,11 +6,15 @@ clasifican con el mismo camino de inferencia que usa la app (``predict.select_se
 
 from __future__ import annotations
 
+import multiprocessing
+import warnings
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
+from joblib.externals.loky.process_executor import TerminatedWorkerError
 from scipy import signal
 
 from . import audio, config, evaluate, predict
@@ -74,6 +78,35 @@ def _track_features(path: str, track_idx: int, seed: int) -> dict[str, dict[str,
     return out
 
 
+def _compute_features(paths: list[str], seed: int, n_jobs: int) -> list[dict]:
+    """Features de todas las condiciones, en procesos separados del notebook/kernel.
+
+    En Colab, los procesos de joblib que quedan vivos tras la búsqueda de hiperparámetros de
+    sklearn pueden morir con SIGSEGV al cargar librosa encima (choque de runtimes OpenMP).
+    Por eso se arranca con procesos nuevos y, si aun así fallan, se reintenta con un único
+    proceso "spawn" limpio. Nunca se calcula dentro del propio kernel: si algo falla a bajo
+    nivel, el notebook no pierde su estado.
+    """
+    from joblib.externals.loky import get_reusable_executor
+
+    get_reusable_executor().shutdown(wait=True, kill_workers=True)
+    try:
+        return Parallel(n_jobs=n_jobs)(
+            delayed(_track_features)(p, i, seed) for i, p in enumerate(paths)
+        )
+    except TerminatedWorkerError:
+        warnings.warn(
+            "Los procesos paralelos de joblib terminaron inesperadamente; se reintenta con un "
+            "único proceso limpio (más lento).",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        get_reusable_executor().shutdown(wait=True, kill_workers=True)
+        ctx = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=1, mp_context=ctx) as pool:
+            return list(pool.map(_track_features, paths, range(len(paths)), [seed] * len(paths)))
+
+
 def run(
     index: pd.DataFrame,
     predictors: dict[str, predict.Predictor],
@@ -84,9 +117,7 @@ def run(
 
     ``index``: pistas a evaluar (``path``, ``label``). ``predictors``: nombre → Predictor.
     """
-    feats = Parallel(n_jobs=n_jobs)(
-        delayed(_track_features)(p, i, seed) for i, p in enumerate(index["path"])
-    )
+    feats = _compute_features(list(index["path"]), seed, n_jobs)
     rows = []
     for cond in CONDITIONS:
         for model_name, pred in predictors.items():

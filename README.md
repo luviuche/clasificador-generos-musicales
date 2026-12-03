@@ -74,7 +74,7 @@ and Engineering* (Brunton & Kutz, 2.ª ed.).
 **Opción 1 — Notebook (entregable):** abre
 [`notebooks/clasificador_generos.ipynb`](notebooks/clasificador_generos.ipynb)
 [en Colab](https://colab.research.google.com/github/luviuche/clasificador-generos-musicales/blob/main/notebooks/clasificador_generos.ipynb),
-elige un entorno con GPU (T4) y ejecuta todo (≈30–40 min). El notebook:
+elige un entorno con GPU (T4) y ejecuta todo (≈45–60 min en Colab gratuito). El notebook:
 
 - reentrena todo desde cero y escribe en `outputs/` (nunca sobrescribe `models/`,
   `results/` ni `report/figures/`);
